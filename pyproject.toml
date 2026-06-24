@@ -1,7 +1,7 @@
 [project]
-name = "gasum-energy-insights-ai"
+name = "databricks-sql-ai-insights"
 version = "0.1.0"
-description = "Swedish energy news ingestion and AI insights pipeline on Databricks"
+description = "Databricks medallion pipeline with SQL AI functions for news ingestion and insights"
 requires-python = ">=3.12"
 dependencies = [
     "feedparser>=6.0.8",

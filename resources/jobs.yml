@@ -17,7 +17,7 @@ resources:
 
     # ── One-time setup job (no schedule — run manually) ──────────────────────
     setup:
-      name: "[${bundle.target}] Gasum Setup (run once)"
+      name: "[${bundle.target}] AI Insights Setup (run once)"
       <<: *pipeline-env-anchor
       tasks:
         - task_key: create_tables
@@ -28,7 +28,7 @@ resources:
 
     # ── Daily pipeline — 00:01 Stockholm ─────────────────────────────────────
     daily_pipeline:
-      name: "[${bundle.target}] Gasum Daily Pipeline"
+      name: "[${bundle.target}] AI Insights Daily Pipeline"
       schedule:
         quartz_cron_expression: "0 1 0 * * ?"
         timezone_id: "Europe/Stockholm"
@@ -81,7 +81,7 @@ resources:
 
     # ── Weekly insights — Monday 00:01 Stockholm ─────────────────────────────
     weekly_insights:
-      name: "[${bundle.target}] Gasum Weekly Insights"
+      name: "[${bundle.target}] AI Insights Weekly Insights"
       schedule:
         quartz_cron_expression: "0 1 0 ? * MON"
         timezone_id: "Europe/Stockholm"
@@ -118,7 +118,7 @@ resources:
 
     # ── Monthly insights — 1st of month 00:01 Stockholm ──────────────────────
     monthly_insights:
-      name: "[${bundle.target}] Gasum Monthly Insights"
+      name: "[${bundle.target}] AI Insights Monthly Insights"
       schedule:
         quartz_cron_expression: "0 1 0 1 * ?"
         timezone_id: "Europe/Stockholm"

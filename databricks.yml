@@ -1,5 +1,5 @@
 bundle:
-  name: gasum-energy-insights
+  name: databricks-sql-ai-insights
   deployment:
     fail_on_active_runs: true
 
@@ -18,41 +18,37 @@ sync:
     - src/config/*.json
 
 targets:
-  # Personal sandbox — each developer gets their own isolated copy.
-  # Databricks automatically prefixes job names, MLflow experiments, and the
-  # bundle path with [dev <your.username>]. Schedules are disabled.
   dev-local:
     mode: development
     default: true
     workspace:
-      host: https://adb-2379024832686515.15.azuredatabricks.net
-      profile: gasum-dev
+      host: https://adb-7405609163114833.13.azuredatabricks.net
+      profile: databricks-dev
     variables:
-      catalog_name: swedish_ai_insights_dev
+      catalog_name: databricks_skeleton_ai_sql_insights
 
-  # Shared dev environment — deployed via CLI with the deploying user's identity.
   dev:
     mode: production
     default: false
     workspace:
-      host: https://adb-2379024832686515.15.azuredatabricks.net
-      profile: gasum-dev
+      host: https://adb-7405609163114833.13.azuredatabricks.net
+      profile: databricks-dev
       root_path: /Shared/.bundle/dev/${bundle.name}
     variables:
-      catalog_name: swedish_ai_insights_dev
+      catalog_name: databricks_skeleton_ai_sql_insights
     permissions:
-      - group_name: sec_databricks_common_dev_admins
+      - group_name: <your_admin_group>
         level: CAN_MANAGE
 
   prod:
     mode: production
     workspace:
-      host: https://adb-2379024832686515.15.azuredatabricks.net
+      host: https://adb-7405609163114833.13.azuredatabricks.net
       root_path: /Shared/.bundle/prod/${bundle.name}
     variables:
-      catalog_name: swedish_ai_insights_dev
+      catalog_name: databricks_skeleton_ai_sql_insights
     run_as:
-      service_principal_name: <gasum_service_principal>
+      service_principal_name: <your_service_principal>
     permissions:
-      - group_name: gasum_team
+      - group_name: <your_team_group>
         level: CAN_MANAGE
