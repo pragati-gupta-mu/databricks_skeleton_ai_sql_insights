@@ -12,7 +12,7 @@ databricks runs list --job-id <id>                  # run history
 databricks runs get-output --run-id <id>            # stdout / error
 ```
 
-From the Databricks UI: **Workflows → [target] Gasum Daily Pipeline → Runs**.
+From the Databricks UI: **Workflows → [target] AI Insights Daily Pipeline → Runs**.
 
 ---
 

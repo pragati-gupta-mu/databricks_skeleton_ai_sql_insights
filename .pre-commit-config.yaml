@@ -1,7 +1,7 @@
 ---
 # Pre-commit hooks for databricks-sql-ai-insights
 # Run locally: `make pre-commit`
-# Run in CI: same target invoked from .azure/workflow-*.yml
+# Run in CI: same target invoked from .github/workflows/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

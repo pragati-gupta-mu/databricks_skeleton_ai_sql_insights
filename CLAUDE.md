@@ -39,14 +39,14 @@ The webhook URL is stored as a Databricks secret — set it once per workspace:
 
 ```bash
 # Create the secret scope (first time only)
-databricks secrets create-scope gasum
+databricks secrets create-scope ai-insights
 
 # Store the Teams incoming webhook URL
-databricks secrets put-secret gasum teams_webhook_url --string-value "https://prod-XX.westeurope.logic.azure.com/..."
+databricks secrets put-secret ai-insights teams_webhook_url --string-value "https://prod-XX.westeurope.logic.azure.com/..."
 ```
 
 The webhook URL comes from Teams → channel → **Workflows** app → "Post to a channel when a webhook request is received".
-Jobs read the secret at runtime via `TEAMS_WEBHOOK_URL` env var (`{{secrets/gasum/teams_webhook_url}}`).
+Jobs read the secret at runtime via `TEAMS_WEBHOOK_URL` env var (`{{secrets/ai-insights/teams_webhook_url}}`).
 If the secret is missing, the notification is skipped silently and the job still succeeds.
 
 ## Architecture
@@ -86,9 +86,9 @@ Gold uses `ai_query('databricks-meta-llama-3-3-70b-instruct', ...)` with energy 
 
 | Target | Catalog | Use |
 |---|---|---|
-| `dev-local` | `swedish_ai_insights_dev` | Personal sandbox, schedules paused |
-| `dev` | `swedish_ai_insights_dev` | Shared integration, runs as service principal |
-| `prod` | `swedish_ai_insights_dev` | Production (service principal placeholder not yet filled) |
+| `dev-local` | `databricks_skeleton_ai_sql_insights` | Personal sandbox, schedules paused |
+| `dev` | `databricks_skeleton_ai_sql_insights` | Shared integration, runs as service principal |
+| `prod` | `databricks_skeleton_ai_sql_insights` | Production (service principal placeholder not yet filled) |
 
 ### Data model highlights
 

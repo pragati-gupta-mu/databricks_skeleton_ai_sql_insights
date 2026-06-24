@@ -29,17 +29,16 @@ columns so `ai_translate` is never called twice per article.
 **Entity detection** (`mentioned_entities ARRAY<STRING>`): no AI call — entity names
 from `src/config/entities.json` are matched via `LOWER(...) LIKE '%name%'` against
 the concatenation of `title_en` and `body_en`. Returns an array of matched names
-(e.g. `["Gasum", "Vattenfall"]`) or an empty array. Rows with at least one match
+(e.g. `["CompanyA", "CompanyB"]`) or an empty array. Rows with at least one match
 are also written to `gold.flagged_articles` for competitive intelligence queries.
 
 Entity watchlist (`src/config/entities.json`):
 ```json
 {
-  "own_company": "Gasum",
-  "competitors": ["Vattenfall", "Fortum"]
+  "entities": ["CompanyA", "CompanyB"]
 }
 ```
-Adding a competitor requires only a config change — no code changes.
+Adding an entity requires only a config change — no code changes.
 
 ---
 
@@ -69,13 +68,12 @@ Be specific — mention companies, policy actions, or grid events where relevant
 ```
 
 **Entity highlights** (`entity_highlights` column) — only populated when at least one
-article that day mentions Gasum or a competitor; `NULL` otherwise:
+article that day mentions a tracked entity; `NULL` otherwise:
 ```
-You are an energy industry analyst working at Gasum.
-Review these article summaries and provide two things:
-1. How is Gasum covered — what actions, statements, or developments are attributed to us?
-2. What are our competitors doing — summarize any notable moves by Vattenfall, Fortum.
-Be specific. Skip a section if it has no relevant mentions.
+You are an energy industry analyst.
+Review these article summaries and provide a brief summary of how each tracked entity
+is covered — what actions, statements, or developments are attributed to them.
+Be specific. Skip an entity if it has no relevant mentions.
 
 Summaries:
 - {entity_flagged_summaries}
@@ -143,14 +141,14 @@ article where `size(mentioned_entities) > 0`. Deduped on `article_id` — safe t
 | `published_at` | TIMESTAMP | Original publication timestamp |
 | `title_en` | STRING | English title |
 | `summary_en` | STRING | English summary |
-| `mentioned_entities` | ARRAY\<STRING\> | Matched entity names, e.g. `["Gasum", "Vattenfall"]` |
+| `mentioned_entities` | ARRAY\<STRING\> | Matched entity names, e.g. `["CompanyA", "CompanyB"]` |
 | `flagged_at` | TIMESTAMP | When written to this table |
 
-Query example — recent Gasum mentions across all sources:
+Query example — recent entity mentions across all sources:
 ```sql
 SELECT published_at, source_name, title_en, summary_en
-FROM swedish_ai_insights_dev.gold.flagged_articles
-WHERE array_contains(mentioned_entities, 'Gasum')
+FROM databricks_skeleton_ai_sql_insights.gold.flagged_articles
+WHERE array_contains(mentioned_entities, 'CompanyA')
 ORDER BY published_at DESC
 LIMIT 20
 ```
