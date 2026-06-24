@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 
-HEADERS = {"User-Agent": ("GasumEnergyInsightsBot/1.0 " "(research pipeline; contact: pragati.gupta@solita.fi)")}
+HEADERS = {"User-Agent": "DatabricksSqlAiInsightsBot/1.0 (research pipeline)"}
 REQUEST_TIMEOUT = 15
 
 

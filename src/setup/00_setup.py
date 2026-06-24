@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS {catalog}.{silver_schema}.articles_clean (
     topic           STRING       COMMENT 'Classified topic: energy/climate/policy/markets/LNG/other',
     sentiment       STRING       COMMENT 'Sentiment: positive/negative/neutral/mixed',
     processed_at    TIMESTAMP    COMMENT 'Silver processing timestamp',
-    mentioned_entities ARRAY<STRING> COMMENT 'Gasum or competitor names found via ILIKE string match'
+    mentioned_entities ARRAY<STRING> COMMENT 'Watched entity names found via ILIKE string match'
 )
 USING DELTA
 COMMENT 'Deduplicated, translated, and AI-enriched articles'
@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS {catalog}.{gold_schema}.daily_insights (
     sources_covered  ARRAY<STRING> COMMENT 'Sources that had articles that day',
     insight_en       STRING        COMMENT 'AI-generated cross-source daily briefing',
     generated_at     TIMESTAMP     COMMENT 'Insight generation timestamp',
-    entity_highlights STRING       COMMENT 'AI summary of Gasum coverage and competitor activity; NULL when no entities mentioned'
+    entity_highlights STRING       COMMENT 'AI summary of watched entity coverage; NULL when no entities mentioned'
 )
 USING DELTA
 COMMENT 'Daily energy insights — one row per day combining all sources'
@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS {catalog}.{gold_schema}.weekly_insights (
     cross_source_themes STRING    COMMENT 'Themes recurring across multiple sources',
     insight_en          STRING    COMMENT 'AI-generated cross-source weekly synthesis',
     generated_at        TIMESTAMP COMMENT 'Insight generation timestamp',
-    entity_highlights   STRING    COMMENT 'AI summary of Gasum coverage and competitor activity; NULL when no entities mentioned'
+    entity_highlights   STRING    COMMENT 'AI summary of watched entity coverage; NULL when no entities mentioned'
 )
 USING DELTA
 COMMENT 'Weekly cross-source energy insights'
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS {catalog}.{gold_schema}.monthly_insights (
     sentiment_trend     STRING              COMMENT 'Sentiment shift vs prior month',
     insight_en          STRING              COMMENT 'AI-generated monthly deep-dive analysis',
     generated_at        TIMESTAMP           COMMENT 'Insight generation timestamp',
-    entity_highlights   STRING              COMMENT 'AI summary of Gasum coverage and competitor activity; NULL when no entities mentioned'
+    entity_highlights   STRING              COMMENT 'AI summary of watched entity coverage; NULL when no entities mentioned'
 )
 USING DELTA
 COMMENT 'Monthly energy trend analysis'
@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS {catalog}.{gold_schema}.flagged_articles (
     flagged_at         TIMESTAMP  COMMENT 'When this row was written'
 )
 USING DELTA
-COMMENT 'Articles mentioning Gasum or watched competitors — queryable alert table'
+COMMENT 'Articles mentioning watched entities — queryable alert table'
 """)
 
 # ── Migrations: idempotent column additions for existing deployments ──────────
@@ -152,20 +152,20 @@ add_column_if_missing(
     f"{catalog}.{silver_schema}.articles_clean",
     "mentioned_entities",
     "ARRAY<STRING>",
-    "Gasum or competitor names found via ILIKE string match",
+    "Watched entity names found via ILIKE string match",
 )
 for gold_tbl, col_comment in [
     (
         f"{catalog}.{gold_schema}.daily_insights",
-        "AI summary of Gasum coverage and competitor activity; NULL when no entities mentioned",
+        "AI summary of watched entity coverage; NULL when no entities mentioned",
     ),
     (
         f"{catalog}.{gold_schema}.weekly_insights",
-        "AI summary of Gasum coverage and competitor activity; NULL when no entities mentioned",
+        "AI summary of watched entity coverage; NULL when no entities mentioned",
     ),
     (
         f"{catalog}.{gold_schema}.monthly_insights",
-        "AI summary of Gasum coverage and competitor activity; NULL when no entities mentioned",
+        "AI summary of watched entity coverage; NULL when no entities mentioned",
     ),
 ]:
     add_column_if_missing(gold_tbl, "entity_highlights", "STRING", col_comment)

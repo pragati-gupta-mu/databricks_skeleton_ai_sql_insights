@@ -5,7 +5,7 @@ through expandable ShowCard buttons — designed for business consumers with no
 Databricks access.
 
 Webhook URL is resolved at runtime: first from the TEAMS_WEBHOOK_URL environment
-variable, then from Databricks secret secrets/gasum/teams_webhook_url via dbutils.
+variable, then from Databricks secret secrets/ai-insights/teams_webhook_url via dbutils.
 If neither is available the notification is skipped and the job task still succeeds.
 """
 
@@ -65,7 +65,7 @@ def main() -> None:
         try:
             from pyspark.dbutils import DBUtils
 
-            webhook_url = DBUtils(spark).secrets.get("gasum", "teams_webhook_url")
+            webhook_url = DBUtils(spark).secrets.get("ai-insights", "teams_webhook_url")
         except Exception:
             pass
     if not webhook_url:
@@ -74,7 +74,7 @@ def main() -> None:
 
     # ── Query Gold tables ────────────────────────────────────────────────────────
     insight_text = "Insight not available."
-    entity_text = "No mentions of Gasum or competitors in this period's articles."
+    entity_text = "No mentions of watched entities in this period's articles."
     topics_text = "—"
     cross_source_text = "—"
     period_label = args.stage.capitalize()
@@ -151,19 +151,19 @@ def main() -> None:
         actions = [
             {"type": "Action.ShowCard", "title": "📰 Yesterday's Insights", "card": _show_card(insight_text)},
             {"type": "Action.ShowCard", "title": "🏷️ Topics Covered", "card": _show_card(topics_text)},
-            {"type": "Action.ShowCard", "title": "🏢 Gasum & Competitors", "card": _show_card(entity_text)},
+            {"type": "Action.ShowCard", "title": "🏢 Watched Entities", "card": _show_card(entity_text)},
         ]
     elif args.stage == "weekly":
         actions = [
             {"type": "Action.ShowCard", "title": "📰 Weekly Synthesis", "card": _show_card(insight_text)},
             {"type": "Action.ShowCard", "title": "🔗 Cross-Source Themes", "card": _show_card(cross_source_text)},
-            {"type": "Action.ShowCard", "title": "🏢 Gasum & Competitors", "card": _show_card(entity_text)},
+            {"type": "Action.ShowCard", "title": "🏢 Watched Entities", "card": _show_card(entity_text)},
         ]
     else:  # monthly
         actions = [
             {"type": "Action.ShowCard", "title": "📰 Monthly Analysis", "card": _show_card(insight_text)},
             {"type": "Action.ShowCard", "title": "📊 Topic Distribution", "card": _show_card(topics_text)},
-            {"type": "Action.ShowCard", "title": "🏢 Gasum & Competitors", "card": _show_card(entity_text)},
+            {"type": "Action.ShowCard", "title": "🏢 Watched Entities", "card": _show_card(entity_text)},
         ]
 
     # ── Assemble the Adaptive Card ────────────────────────────────────────────────
@@ -175,7 +175,7 @@ def main() -> None:
             "items": [
                 {
                     "type": "TextBlock",
-                    "text": "📊  Gasum Energy Intelligence",
+                    "text": "📊  AI Insights Pipeline",
                     "weight": "Bolder",
                     "size": "Large",
                     "color": "Good",
