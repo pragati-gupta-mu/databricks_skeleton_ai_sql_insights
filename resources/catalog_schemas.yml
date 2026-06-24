@@ -1,0 +1,21 @@
+targets:
+  dev-local:
+    resources:
+      schemas: &schemas
+        bronze:
+          catalog_name: ${var.catalog_name}
+          name: bronze
+        silver:
+          catalog_name: ${var.catalog_name}
+          name: silver
+        gold:
+          catalog_name: ${var.catalog_name}
+          name: gold
+
+  dev:
+    resources:
+      schemas: *schemas
+
+  prod:
+    resources:
+      schemas: *schemas

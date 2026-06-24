@@ -1,0 +1,58 @@
+bundle:
+  name: gasum-energy-insights
+  deployment:
+    fail_on_active_runs: true
+
+variables:
+  catalog_name:
+    description: Unity Catalog catalog name to use for this deployment
+
+include:
+  - resources/catalog_schemas.yml
+  - resources/experiments.yml
+  - resources/jobs.yml
+
+sync:
+  include:
+    - src/**/*.py
+    - src/config/*.json
+
+targets:
+  # Personal sandbox — each developer gets their own isolated copy.
+  # Databricks automatically prefixes job names, MLflow experiments, and the
+  # bundle path with [dev <your.username>]. Schedules are disabled.
+  dev-local:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-2379024832686515.15.azuredatabricks.net
+      profile: gasum-dev
+    variables:
+      catalog_name: swedish_ai_insights_dev
+
+  # Shared dev environment — deployed via CLI with the deploying user's identity.
+  dev:
+    mode: production
+    default: false
+    workspace:
+      host: https://adb-2379024832686515.15.azuredatabricks.net
+      profile: gasum-dev
+      root_path: /Shared/.bundle/dev/${bundle.name}
+    variables:
+      catalog_name: swedish_ai_insights_dev
+    permissions:
+      - group_name: sec_databricks_common_dev_admins
+        level: CAN_MANAGE
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-2379024832686515.15.azuredatabricks.net
+      root_path: /Shared/.bundle/prod/${bundle.name}
+    variables:
+      catalog_name: swedish_ai_insights_dev
+    run_as:
+      service_principal_name: <gasum_service_principal>
+    permissions:
+      - group_name: gasum_team
+        level: CAN_MANAGE

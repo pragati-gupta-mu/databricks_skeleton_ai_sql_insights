@@ -1,0 +1,27 @@
+# Secrets
+.env
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+*.log
+
+# Databricks bundle
+.databricks/
+dist/
+*.egg-info/
+
+# IDE / tooling
+.vscode/
+.claude/
+.agents/
+/.playwright-mcp
+superpowers/

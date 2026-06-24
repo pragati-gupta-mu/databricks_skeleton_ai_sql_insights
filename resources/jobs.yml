@@ -1,0 +1,154 @@
+# Shared serverless environment spec — reused by all jobs via YAML anchor.
+# client: "4" is required; omitting it causes a bundle validation error.
+pipeline-env-anchor: &pipeline-env-anchor
+  environments:
+    - environment_key: pipeline_env
+      spec:
+        client: "4"
+        dependencies:
+          - feedparser>=6.0.8
+          - requests>=2.31.0
+          - beautifulsoup4>=4.12.0
+          - trafilatura>=1.8.0
+          - lxml>=5.0.0
+
+resources:
+  jobs:
+
+    # ── One-time setup job (no schedule — run manually) ──────────────────────
+    setup:
+      name: "[${bundle.target}] Gasum Setup (run once)"
+      <<: *pipeline-env-anchor
+      tasks:
+        - task_key: create_tables
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/setup/00_setup.py
+            parameters: ["--catalog", "${var.catalog_name}", "--bronze-schema", "${resources.schemas.bronze.name}", "--silver-schema", "${resources.schemas.silver.name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+    # ── Daily pipeline — 00:01 Stockholm ─────────────────────────────────────
+    daily_pipeline:
+      name: "[${bundle.target}] Gasum Daily Pipeline"
+      schedule:
+        quartz_cron_expression: "0 1 0 * * ?"
+        timezone_id: "Europe/Stockholm"
+        pause_status: UNPAUSED
+      <<: *pipeline-env-anchor
+      tasks:
+        - task_key: ingest_bronze
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/ingestion/01_ingest.py
+            parameters: ["--catalog", "${var.catalog_name}", "--bronze-schema", "${resources.schemas.bronze.name}"]
+
+        - task_key: process_silver
+          depends_on:
+            - task_key: ingest_bronze
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/processing/02_process_silver.py
+            parameters: ["--catalog", "${var.catalog_name}", "--bronze-schema", "${resources.schemas.bronze.name}", "--silver-schema", "${resources.schemas.silver.name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+        - task_key: build_daily_gold
+          depends_on:
+            - task_key: process_silver
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/gold/03_build_daily_gold.py
+            parameters: ["--catalog", "${var.catalog_name}", "--silver-schema", "${resources.schemas.silver.name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+        - task_key: validate
+          depends_on:
+            - task_key: build_daily_gold
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/validation/validate_pipeline.py
+            parameters: ["--catalog", "${var.catalog_name}",
+                         "--bronze-schema", "${resources.schemas.bronze.name}",
+                         "--silver-schema", "${resources.schemas.silver.name}",
+                         "--gold-schema",   "${resources.schemas.gold.name}",
+                         "--stage", "daily"]
+
+        - task_key: notify_success
+          depends_on:
+            - task_key: validate
+          run_if: ALL_SUCCESS
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/utils/teams_notify.py
+            parameters: ["--status", "success", "--stage", "daily",
+                         "--catalog", "${var.catalog_name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+    # ── Weekly insights — Monday 00:01 Stockholm ─────────────────────────────
+    weekly_insights:
+      name: "[${bundle.target}] Gasum Weekly Insights"
+      schedule:
+        quartz_cron_expression: "0 1 0 ? * MON"
+        timezone_id: "Europe/Stockholm"
+        pause_status: UNPAUSED
+      <<: *pipeline-env-anchor
+      tasks:
+        - task_key: build_weekly_gold
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/gold/04_build_weekly_gold.py
+            parameters: ["--catalog", "${var.catalog_name}", "--silver-schema", "${resources.schemas.silver.name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+        - task_key: validate
+          depends_on:
+            - task_key: build_weekly_gold
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/validation/validate_pipeline.py
+            parameters: ["--catalog", "${var.catalog_name}",
+                         "--bronze-schema", "${resources.schemas.bronze.name}",
+                         "--silver-schema", "${resources.schemas.silver.name}",
+                         "--gold-schema",   "${resources.schemas.gold.name}",
+                         "--stage", "weekly"]
+
+        - task_key: notify_success
+          depends_on:
+            - task_key: validate
+          run_if: ALL_SUCCESS
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/utils/teams_notify.py
+            parameters: ["--status", "success", "--stage", "weekly",
+                         "--catalog", "${var.catalog_name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+    # ── Monthly insights — 1st of month 00:01 Stockholm ──────────────────────
+    monthly_insights:
+      name: "[${bundle.target}] Gasum Monthly Insights"
+      schedule:
+        quartz_cron_expression: "0 1 0 1 * ?"
+        timezone_id: "Europe/Stockholm"
+        pause_status: UNPAUSED
+      <<: *pipeline-env-anchor
+      tasks:
+        - task_key: build_monthly_gold
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/gold/05_build_monthly_gold.py
+            parameters: ["--catalog", "${var.catalog_name}", "--silver-schema", "${resources.schemas.silver.name}", "--gold-schema", "${resources.schemas.gold.name}"]
+
+        - task_key: validate
+          depends_on:
+            - task_key: build_monthly_gold
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/validation/validate_pipeline.py
+            parameters: ["--catalog", "${var.catalog_name}",
+                         "--bronze-schema", "${resources.schemas.bronze.name}",
+                         "--silver-schema", "${resources.schemas.silver.name}",
+                         "--gold-schema",   "${resources.schemas.gold.name}",
+                         "--stage", "monthly"]
+
+        - task_key: notify_success
+          depends_on:
+            - task_key: validate
+          run_if: ALL_SUCCESS
+          environment_key: pipeline_env
+          spark_python_task:
+            python_file: ../src/utils/teams_notify.py
+            parameters: ["--status", "success", "--stage", "monthly",
+                         "--catalog", "${var.catalog_name}", "--gold-schema", "${resources.schemas.gold.name}"]

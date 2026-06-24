@@ -1,0 +1,31 @@
+[project]
+name = "gasum-energy-insights-ai"
+version = "0.1.0"
+description = "Swedish energy news ingestion and AI insights pipeline on Databricks"
+requires-python = ">=3.12"
+dependencies = [
+    "feedparser>=6.0.8",
+    "requests>=2.31.0",
+    "beautifulsoup4>=4.12.0",
+    "trafilatura>=1.8.0",
+    "lxml>=5.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.0.0",
+    "pytest>=8.0.0",
+    "pytest-mock>=3.0.0",
+    "responses>=0.25.0",
+    "ruff>=0.8.4",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", ".databricks", "typings"]
+
+[tool.ruff.lint]
+# E402: sys.path manipulation before imports is required in Databricks
+#       job tasks (src/ is not on sys.path by default).
+per-file-ignores = { "src/**/0*.py" = ["E402"], "src/validation/*.py" = ["E402"] }

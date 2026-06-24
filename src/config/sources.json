@@ -1,0 +1,35 @@
+{
+  "sources": [
+    {
+      "name": "Svenska kraftnät",
+      "source_type": "article",
+      "strategy": "rss",
+      "rss_url": "https://www.svk.se/Api/RSSFeed/GetNewsByCategory?name=Allm%C3%A4nnanyheter",
+      "base_url": "https://www.svk.se"
+    },
+    {
+      "name": "SVK Operations Report",
+      "source_type": "weekly_report",
+      "strategy": "hash_scrape",
+      "url": "https://www.svk.se/om-kraftsystemet/kraftsystemdata/information-fran-driften/"
+    },
+    {
+      "name": "Energinyheter",
+      "source_type": "article",
+      "strategy": "scrape",
+      "listing_url": "https://energinyheter.se/nyheter/",
+      "article_link_selector": "a[href*='/20']",
+      "pagination_param": "page",
+      "max_pages": 5
+    },
+    {
+      "name": "Energimyndigheten",
+      "source_type": "article",
+      "strategy": "scrape",
+      "listing_url": "https://www.energimyndigheten.se/nyhetsarkiv/",
+      "article_link_selector": "a[href*='/nyhetsarkiv/20']",
+      "pagination_param": "page",
+      "max_pages": 3
+    }
+  ]
+}

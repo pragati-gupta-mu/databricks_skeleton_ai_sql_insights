@@ -1,0 +1,19 @@
+# MLflow Experiments for Gasum Energy Insights AI
+
+targets:
+  dev-local:
+    resources:
+      experiments:
+        gasum-energy-insights-experiment:
+          name: /Users/${workspace.current_user.userName}/Gasum Energy Insights AI
+
+  dev:
+    resources:
+      experiments:
+        gasum-energy-insights-experiment: &shared_experiment
+          name: /Shared/Gasum Energy Insights AI
+
+  prod:
+    resources:
+      experiments:
+        gasum-energy-insights-experiment: *shared_experiment
