@@ -1,19 +1,19 @@
-# MLflow Experiments for Gasum Energy Insights AI
+# MLflow Experiments for Databricks SQL AI Insights
 
 targets:
   dev-local:
     resources:
       experiments:
-        gasum-energy-insights-experiment:
-          name: /Users/${workspace.current_user.userName}/Gasum Energy Insights AI
+        sql-ai-insights-experiment:
+          name: /Users/${workspace.current_user.userName}/Databricks SQL AI Insights
 
   dev:
     resources:
       experiments:
-        gasum-energy-insights-experiment: &shared_experiment
-          name: /Shared/Gasum Energy Insights AI
+        sql-ai-insights-experiment: &shared_experiment
+          name: /Shared/Databricks SQL AI Insights
 
   prod:
     resources:
       experiments:
-        gasum-energy-insights-experiment: *shared_experiment
+        sql-ai-insights-experiment: *shared_experiment

@@ -1,5 +1,5 @@
 ---
-# Pre-commit hooks for gasum-databricks-ai-insights
+# Pre-commit hooks for databricks-sql-ai-insights
 # Run locally: `make pre-commit`
 # Run in CI: same target invoked from .azure/workflow-*.yml
 

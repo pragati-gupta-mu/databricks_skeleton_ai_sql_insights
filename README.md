@@ -145,7 +145,7 @@ databricks bundle run daily_pipeline --target dev-local
 Append-only raw ingest. `partial_content = true` when article body < 200 chars (paywall/stub).
 
 ### Silver — `silver.articles_clean`
-Deduplicated and AI-enriched. Dedup key: `sha2(article_url, 256)`.  
+Deduplicated and AI-enriched. Dedup key: `sha2(article_url, 256)`.
 AI functions applied: `ai_translate()`, `ai_summarize()`, `ai_classify()`, `ai_analyze_sentiment()`.
 
 ### Gold
