@@ -23,7 +23,7 @@ targets:
     default: true
     workspace:
       host: https://adb-7405609163114833.13.azuredatabricks.net
-      profile: databricks-dev
+      profile: SolitaSandbox
     variables:
       catalog_name: databricks_skeleton_ai_sql_insights
 
@@ -43,7 +43,7 @@ targets:
   prod:
     mode: production
     workspace:
-      host: https://adb-7405609163114833.13.azuredatabricks.net
+      host: <your_prod_workspace_url>
       root_path: /Shared/.bundle/prod/${bundle.name}
     variables:
       catalog_name: databricks_skeleton_ai_sql_insights
