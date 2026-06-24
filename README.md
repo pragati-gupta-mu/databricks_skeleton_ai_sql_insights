@@ -1,188 +1,157 @@
-# Gasum Energy Insights AI
+# Databricks SQL AI Insights — Skeleton
 
-Swedish energy news ingestion and AI insights pipeline on Databricks.
+A reusable Solita template for building **news ingestion and AI insights pipelines** on Databricks.
+Implements the Bronze → Silver → Gold medallion pattern using native Databricks SQL AI functions
+(`ai_translate`, `ai_summarize`, `ai_classify`, `ai_query`) — no custom ML infrastructure needed.
 
-Ingests articles from 4 Swedish energy sources, translates them to English using Databricks AI functions, and synthesises daily, weekly, and monthly analyst insights into Gold Delta tables.
+## What it does
 
----
+1. **Ingest** — scrapes public web sources (RSS feeds + HTML pages) into a Bronze Delta table
+2. **Process** — translates and enriches articles via Databricks AI SQL functions into Silver
+3. **Insights** — generates daily, weekly, and monthly AI briefings (Gold) using `ai_query()` + Llama 3
+4. **Notify** — sends a rich Microsoft Teams Adaptive Card on each pipeline run
 
-## How it works
+### Teams notification
 
-```
-SVK Main Site (RSS)          SVK Ops Report         Energinyheter     Energimyndigheten
-feedparser                   trafilatura             BeautifulSoup     BeautifulSoup
-       \                          |                       |                  /
-        \_________________________|_______________________|_________________/
-                                  |
-                        Bronze: news_articles_raw
-                        (raw, append-only)
-                                  |
-                    ai_translate · ai_summarize
-                    ai_classify · ai_analyze_sentiment
-                                  |
-                        Silver: articles_clean
-                        (translated, enriched, deduped)
-                                  |
-                          ai_query (Llama 3)
-                                  |
-               Gold: daily_insights · weekly_insights · monthly_insights
-                                  |
-                     Databricks SQL / Genie
-```
+![Teams Adaptive Card notification](docs/teams-notification.png)
 
----
-
-## Prerequisites
-
-- Python 3.12+
-- [Databricks CLI v0.200+](https://docs.databricks.com/en/dev-tools/cli/install.html) (`databricks` command)
-- A Databricks workspace with:
-  - Unity Catalog enabled
-  - Serverless compute available
-  - Databricks AI functions enabled (`ai_translate`, `ai_summarize`, etc.)
-- A configured CLI profile pointing to your workspace (see Setup below)
-
----
-
-## Project structure
+## Architecture
 
 ```
-gasum-energy-insights/
-├── databricks.yml              # Databricks Asset Bundle config (targets: dev, prod)
-├── pyproject.toml              # Python dependencies
-├── resources/
-│   ├── catalog_schemas.yml     # Unity Catalog schema definitions
-│   └── jobs.yml                # Workflow definitions (4 jobs)
-└── src/
-    ├── config/
-    │   └── sources.json        # Per-source scraping config (URLs, selectors, strategy)
-    ├── utils/
-    │   ├── spark_session.py    # SparkSession helper
-    │   ├── rss_reader.py       # feedparser wrapper
-    │   ├── scraper.py          # BeautifulSoup URL discovery + trafilatura body extraction
-    │   └── delta_helpers.py    # Bronze append, known-URL lookup, hash lookup
-    ├── setup/
-    │   └── 00_setup.py         # One-time DDL: creates all Bronze/Silver/Gold tables
-    ├── ingestion/
-    │   └── 01_ingest.py        # Bronze ingestion — all 4 sources
-    ├── processing/
-    │   └── 02_process_silver.py # Silver MERGE with AI enrichment
-    └── gold/
-        ├── 03_build_daily_gold.py
-        ├── 04_build_weekly_gold.py
-        └── 05_build_monthly_gold.py
+Sources → Bronze (append-only raw) → Silver (MERGE + AI enrichment) → Gold (ai_query insights)
 ```
 
----
+Five numbered scripts run in order:
 
-## Setup
+| Script | Purpose |
+|---|---|
+| `src/setup/00_setup.py` | One-time DDL — creates all Delta tables |
+| `src/ingestion/01_ingest.py` | Scrape sources → Bronze |
+| `src/processing/02_process_silver.py` | Bronze → Silver (translate, summarise, classify, entity match) |
+| `src/gold/03_build_daily_gold.py` | Silver → daily Gold insights |
+| `src/gold/04_build_weekly_gold.py` | Silver → weekly Gold synthesis |
+| `src/gold/05_build_monthly_gold.py` | Silver → monthly Gold analysis |
 
-### 1. Configure a Databricks CLI profile
+## Adapting for a new client
 
-The `databricks.yml` dev target uses a profile named `gasum-dev`. Create it:
+### 1. Set your Databricks workspace
 
-```bash
-databricks configure --profile gasum-dev
-```
-
-Enter your workspace URL (`https://adb-xxxx.azuredatabricks.net`) and a personal access token when prompted. Verify it works:
-
-```bash
-databricks auth env --profile gasum-dev
-```
-
-### 2. Install the Databricks CLI bundle plugin (if needed)
-
-```bash
-databricks bundle --help   # confirms bundle subcommand is available
-```
-
-### 3. Deploy the bundle to dev
-
-This uploads the Python files and registers the Workflows in your workspace:
-
-```bash
-databricks bundle deploy --target dev
-```
-
-### 4. Create the tables (run once)
-
-```bash
-databricks bundle run setup --target dev
-```
-
-This runs `00_setup.py`, which creates all Bronze, Silver, and Gold Delta tables in the `gasum_dev` Unity Catalog catalog.
-
----
-
-## Running the pipeline
-
-### Trigger manually (recommended for first run)
-
-```bash
-# Full daily pipeline: ingest → silver → daily gold
-databricks bundle run daily_pipeline --target dev
-
-# Weekly insights (aggregates last 7 days of Silver)
-databricks bundle run weekly_insights --target dev
-
-# Monthly insights
-databricks bundle run monthly_insights --target dev
-```
-
-### Scheduled runs (automatic after deploy)
-
-| Job | Schedule | What it does |
-|-----|----------|--------------|
-| `daily_pipeline` | Every day at 06:00 Stockholm | Ingest all sources → Silver MERGE → daily Gold |
-| `weekly_insights` | Monday at 07:00 Stockholm | Weekly cross-source synthesis |
-| `monthly_insights` | 1st of month at 07:00 Stockholm | Monthly trend analysis |
-
-Schedules are paused in `dev` mode by default — toggle them in the Databricks Workflows UI or change `pause_status` in `resources/jobs.yml`.
-
----
-
-## Deploying to production
-
-Update `databricks.yml` — replace the placeholder service principal:
+In `databricks.yml`, replace the `workspace.host` in all three targets and set your catalog name:
 
 ```yaml
-run_as:
-  service_principal_name: <gasum_service_principal>   # ← fill this in
+targets:
+  dev-local:
+    workspace:
+      host: https://<your-workspace>.azuredatabricks.net
+      profile: <your-profile>
+    variables:
+      catalog_name: <your_catalog>
 ```
 
-Then deploy:
-
-```bash
-databricks bundle deploy --target prod
-databricks bundle run setup --target prod   # first time only
-```
-
-Production uses the `gasum` catalog (not `gasum_dev`).
-
----
-
-
-## Adding or changing a source
+### 2. Configure data sources
 
 Edit `src/config/sources.json`. Each source needs a `strategy`:
 
-| Strategy | Used by | Key fields |
-|----------|---------|------------|
-| `rss` | SVK Main Site | `rss_url` |
-| `hash_scrape` | SVK Ops Report | `url` |
-| `scrape` | Energinyheter, Energimyndigheten | `listing_url`, `article_link_selector`, `max_pages` |
+| Strategy | When to use | Required fields |
+|---|---|---|
+| `rss` | Source publishes an RSS/Atom feed | `rss_url`, `base_url` |
+| `scrape` | Source has a listing page with article links | `listing_url`, `article_link_selector`, `max_pages` |
+| `hash_scrape` | Single page that changes over time | `url` |
 
-No code changes needed — `01_ingest.py` dispatches on `strategy` at runtime.
+### 3. Configure watched entities
 
----
+Edit `src/config/entities.json` — a flat list of company/entity names to track across articles:
+
+```json
+{
+  "entities": ["CompanyA", "CompanyB", "CompanyC"]
+}
+```
+
+Articles mentioning any of these entities are flagged in `gold.flagged_articles` and highlighted in Teams notifications.
+
+### 4. Set up Teams notifications
+
+Create a secret scope and store your Teams incoming webhook URL:
+
+```bash
+databricks secrets create-scope ai-insights
+databricks secrets put-secret ai-insights teams_webhook_url \
+  --string-value "https://prod-XX.westeurope.logic.azure.com/..."
+```
+
+The webhook URL comes from Teams → channel → **Workflows** app → "Post to a channel when a webhook request is received". If the secret is missing, notifications are skipped silently.
+
+### 5. Replace placeholder permission groups
+
+In `databricks.yml`, update the `dev` and `prod` targets with your actual group names:
+
+```yaml
+permissions:
+  - group_name: your_admin_group
+    level: CAN_MANAGE
+```
+
+## CI/CD (GitHub Actions)
+
+Two workflows under `.github/workflows/`:
+
+| Workflow | Trigger | Environment |
+|---|---|---|
+| `deploy-dev.yml` | Push to `dev` branch | GitHub Environment: `dev` |
+| `deploy-prod.yml` | Push to `main` branch | GitHub Environment: `prod` |
+
+Each workflow: runs pre-commit checks → deploys the bundle → runs the setup job.
+
+### GitHub Environments setup
+
+In your GitHub repo: **Settings → Environments**, create two environments (`dev` and `prod`).
+
+Add these secrets to each environment:
+
+| Secret | Value |
+|---|---|
+| `DATABRICKS_HOST` | `https://<your-workspace>.azuredatabricks.net` |
+| `DATABRICKS_CLIENT_ID` | Service principal application (client) ID |
+| `DATABRICKS_CLIENT_SECRET` | Service principal secret |
+
+For `prod`, add a **Required reviewer** protection rule to gate production deploys.
 
 ## Local development
 
-The Python utilities (`src/utils/`) can be imported and tested locally. Install dependencies:
-
 ```bash
-pip install -e .
+# Install dependencies (Python 3.12, uses uv)
+pip install uv
+uv sync
+
+# Run tests (no Spark needed — tests cover scrapers and config)
+make test
+
+# Deploy to your personal dev sandbox
+databricks bundle deploy --target dev-local
+
+# One-time table setup (first deploy only)
+databricks bundle run setup --target dev-local
+
+# Run the daily pipeline
+databricks bundle run daily_pipeline --target dev-local
 ```
 
-The Spark-dependent scripts (`01_ingest.py` and above) require a live Databricks cluster and must be run via `databricks bundle run` or the Workflows UI — they cannot run locally.
+> The Spark-dependent scripts (`01_ingest.py` and above) **cannot run locally** — they require a live Databricks cluster. Only `src/utils/` is importable locally.
+
+## Medallion data model
+
+### Bronze — `bronze.news_articles_raw`
+Append-only raw ingest. `partial_content = true` when article body < 200 chars (paywall/stub).
+
+### Silver — `silver.articles_clean`
+Deduplicated and AI-enriched. Dedup key: `sha2(article_url, 256)`.  
+AI functions applied: `ai_translate()`, `ai_summarize()`, `ai_classify()`, `ai_analyze_sentiment()`.
+
+### Gold
+| Table | Cadence | Content |
+|---|---|---|
+| `gold.daily_insights` | Daily | Cross-source briefing per day |
+| `gold.weekly_insights` | Weekly (Mon) | ISO-week synthesis |
+| `gold.monthly_insights` | Monthly (1st) | Topic distribution + sentiment trend |
+| `gold.flagged_articles` | Continuous | Articles mentioning watched entities |
