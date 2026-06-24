@@ -24,7 +24,7 @@ from utils.spark_session import get_spark
 _CONFIG_DIR = _SCRIPT_DIR.parent / "config"
 with open(_CONFIG_DIR / "entities.json") as f:
     _entities_cfg = json.load(f)
-_all_entities = [_entities_cfg["own_company"]] + _entities_cfg["competitors"]
+_all_entities = _entities_cfg["entities"]
 _entity_cases = ",\n            ".join(
     f"IF(LOWER(COALESCE(title_en,'') || ' ' || COALESCE(body_en,'')) LIKE '%{e.lower().replace(chr(39), chr(39)+chr(39))}%', '{e.replace(chr(39), chr(39)+chr(39))}', NULL)"
     for e in _all_entities

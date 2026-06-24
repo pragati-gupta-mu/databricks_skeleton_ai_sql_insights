@@ -23,8 +23,7 @@ from utils.spark_session import get_spark
 _CONFIG_DIR = _SCRIPT_DIR.parent / "config"
 with open(_CONFIG_DIR / "entities.json") as f:
     _entities_cfg = json.load(f)
-_own_company = _entities_cfg["own_company"].replace("'", "''")
-_competitor_list = ", ".join(c.replace("'", "''") for c in _entities_cfg["competitors"])
+_entity_list = ", ".join(e.replace("'", "''") for e in _entities_cfg["entities"])
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -116,13 +115,10 @@ SELECT
         THEN ai_query(
             'databricks-meta-llama-3-3-70b-instruct',
             CONCAT(
-                'You are an energy industry analyst working at {_own_company}. ',
-                'Review these article summaries and provide two things:\\n',
-                '1. How is {_own_company} covered — what actions, statements, or developments ',
-                'are attributed to us?\\n',
-                '2. What are our competitors doing — summarize any notable moves ',
-                'by {_competitor_list}.\\n',
-                'Be specific. Skip a section if it has no relevant mentions.\\n\\n',
+                'You are an energy industry analyst. ',
+                'Review these article summaries and identify coverage of the following entities: {_entity_list}.\\n',
+                'For each entity mentioned, summarize their key actions, statements, or developments.\\n',
+                'Be specific. Skip entities with no relevant mentions.\\n\\n',
                 'Summaries:\\n- ',
                 concat_ws('\\n- ', d.entity_summaries)
             )
